@@ -20,8 +20,65 @@ else Q <= {Q[2:0], sin};   // shift left, sin enters at LSB
 Serial output: sout = Q[3]   (the bit about to be shifted out)
 
 ## Design / RTL Program
+```verilog
+// Experiment 6 : 4-bit Serial-In Parallel-Out (SIPO) Shift Register
+module shift_reg (
+    input            clk,
+    input            rst,
+    input            sin,     // serial input
+    output           sout,    // serial output (bit about to be shifted out)
+    output reg [3:0] Q        // parallel output
+);
+    // Shift left on every rising clock edge, sin enters at the LSB
+    always @(posedge clk or posedge rst) begin
+        if (rst)
+            Q <= 4'b0000;
+        else
+            Q <= {Q[2:0], sin};
+    end
+
+    assign sout = Q[3];
+endmodule
+```
+
 
 Testbench Program
+```verilog
+// Testbench for shift_reg
+module tb6;
+    reg        clk, rst, sin;
+    wire       sout;
+    wire [3:0] Q;
+
+    // Instantiate the design under test
+    shift_reg uut (.clk(clk), .rst(rst), .sin(sin), .sout(sout), .Q(Q));
+
+    // Clock generation : period = 10 time units
+    always #5 clk = ~clk;
+
+    initial begin
+        // Waveform dump for DVE
+        \$dumpfile("shift_reg.vcd");
+        \$dumpvars(0, tb6);
+
+        \$monitor("t=%0t | rst=%b clk=%b sin=%b | Q=%b sout=%b",
+                 \$time, rst, clk, sin, Q, sout);
+
+        // Initial values : register held in reset
+        clk = 0; rst = 1; sin = 0;
+
+        #7  rst = 0;           // t = 7  : release reset
+        #3  sin = 1;           // t = 10
+        #10 sin = 0;           // t = 20
+        #10 sin = 1;           // t = 30
+        #20 sin = 0;           // t = 50
+        #30 rst = 1;           // t = 80 : asynchronous reset
+        #10 rst = 0; sin = 1;  // t = 90
+        #15 \$finish;           // t = 105
+    end
+endmodule
+```
+
 
 
 
@@ -82,6 +139,8 @@ Q(next) = {Q[2:0], sin}
 The design was compiled and simulated using Synopsys VCS, and the functionality was verified using DVE waveform analysis, matching the expected operation table.
 
 ## Output
+<img width="607" height="355" alt="image" src="https://github.com/user-attachments/assets/c5c2f3bd-231e-4748-8d60-5a6f290f0bd5" />
+
 
 
 
